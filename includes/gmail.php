@@ -73,7 +73,22 @@ function send_mail_via_gmail($to, $subject, $htmlBody, $textBody = '') {
         $stmt2->execute();
         $sender2 = $stmt2->fetch(PDO::FETCH_ASSOC);
         if ($sender2) {
-            $sender = $sender2; // prefer actual connected sender with refresh token
+            // Prefer the actual connected sender, but keep client_id/client_secret
+            // discovered earlier from oauth_clients. Merge so token exchange has creds.
+            $sender = array_merge($sender ?: [], $sender2);
+            // Write a short masked debug line (do not log secrets) to help diagnose missing fields
+            $haveClient = !empty($sender['client_id']) ? 1 : 0;
+            $haveSecret = !empty($sender['client_secret']) ? 1 : 0;
+            $haveRefresh = !empty($sender['refresh_token']) ? 1 : 0;
+            $clientSuffix = '';
+            if (!empty($sender['client_id'])) {
+                $clientSuffix = substr($sender['client_id'], -8);
+            }
+            if (!file_exists(__DIR__ . '/../logs')) { @mkdir(__DIR__ . '/../logs', 0755, true); }
+            @file_put_contents(__DIR__ . '/../logs/gmail_debug.log', "[".date('c')."] sender_merged haveClient={$haveClient} haveSecret={$haveSecret} haveRefresh={$haveRefresh} clientIdSuffix={$clientSuffix}\n", FILE_APPEND);
+            // Also log the connected sender email (if present) so we can correlate sends to the Gmail account
+            $senderEmailLog = isset($sender['email']) && $sender['email'] ? $sender['email'] : '(none)';
+            @file_put_contents(__DIR__ . '/../logs/gmail_debug.log', "[".date('c')."] sender_email={$senderEmailLog}\n", FILE_APPEND);
         }
     } catch (Exception $e) {
         // ignore
@@ -111,12 +126,14 @@ function send_mail_via_gmail($to, $subject, $htmlBody, $textBody = '') {
     curl_close($ch);
 
     if (empty($data['access_token'])) {
-        return false;
+        return ['success' => false, 'code' => null, 'response' => $data, 'provider' => 'gmail_api'];
     }
     $accessToken = $data['access_token'];
 
     // Build raw RFC822 message
     $from = isset($sender['name']) && $sender['name'] ? ($sender['name'] . ' <' . ($sender['email'] ?? 'no-reply@localhost') . '>') : 'The Processing Chamber <no-reply@localhost>';
+    // Log the final From header used (no secrets) to make it clear which address is being sent-as
+    @file_put_contents(__DIR__ . '/../logs/gmail_debug.log', "[".date('c')."] send_from_header=" . preg_replace('/\s+/', ' ', $from) . "\n", FILE_APPEND);
     $raw = "From: {$from}\r\n";
     $raw .= "To: {$to}\r\n";
     $raw .= "Subject: {$subject}\r\n";
@@ -145,10 +162,20 @@ function send_mail_via_gmail($to, $subject, $htmlBody, $textBody = '') {
     // Debug: log send response
     @file_put_contents(__DIR__ . '/../logs/gmail_debug.log', "[".date('c')."] SendResponse code={$httpCode} err={$err} resp=" . $resp2 . "\n", FILE_APPEND);
 
-    return $httpCode >= 200 && $httpCode < 300;
+    $success = ($httpCode >= 200 && $httpCode < 300);
+    $responseParsed = null;
+    $rawResp = $resp2;
+    $json = json_decode($resp2, true);
+    if (is_array($json)) $responseParsed = $json; else $responseParsed = $resp2;
+
+    return [
+        'success' => $success,
+        'code' => $httpCode,
+        'response' => $responseParsed,
+        'provider' => 'gmail_api',
+    ];
 }
 
 // End of includes/gmail.php
 
-?>
 

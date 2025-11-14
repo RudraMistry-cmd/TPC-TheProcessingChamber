@@ -97,6 +97,5 @@ if (!function_exists('oauth_client_secret')) {
     }
 }
 
-?>
 
 

@@ -43,8 +43,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $expires = date('Y-m-d H:i:s', time() + 10 * 60);
                         $upd = $pdo->prepare('UPDATE registration_otps SET otp = ?, expires_at = ?, attempts = attempts + 1, last_sent_at = NOW() WHERE id = ?');
                         $upd->execute([(string)$otp, $expires, $row['id']]);
-                        // Send email
-                        try { send_email(getUserEmail($regUserId), '', '', '', 'otp', ['otp' => $otp]); $_SESSION['registration_otp_sent'] = true; } catch (Exception $e) { $_SESSION['registration_otp_sent'] = false; }
+                        // Send email and verify result
+                        $res = send_email(getUserEmail($regUserId), '', '', '', 'otp', ['otp' => $otp]);
+                        $_SESSION['registration_otp_sent'] = !empty($res['success']);
+                        if (empty($res['success'])) {
+                            $error = 'Unable to send verification email. Try again later.';
+                        }
                     }
                 }
             }

@@ -65,6 +65,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 require_once __DIR__ . '/../includes/header.php';
+// Fetch last email log for the current google_otp_user to help debug delivery
+$lastEmailLog = null;
+$userEmail = '';
+if (!empty($_SESSION['google_otp_user'])) {
+    try {
+        $s = $pdo->prepare('SELECT email FROM users WHERE id = ? LIMIT 1');
+        $s->execute([$_SESSION['google_otp_user']]);
+        $r = $s->fetch(PDO::FETCH_ASSOC);
+        $userEmail = $r['email'] ?? '';
+        if ($userEmail) {
+            $ls = $pdo->prepare('SELECT * FROM email_logs WHERE to_email = ? ORDER BY created_at DESC LIMIT 1');
+            $ls->execute([$userEmail]);
+            $lastEmailLog = $ls->fetch(PDO::FETCH_ASSOC);
+        }
+    } catch (Exception $e) {
+        $lastEmailLog = null;
+    }
+}
 ?>
 <div class="form-container">
     <h2>Verify your email</h2>

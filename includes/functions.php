@@ -708,6 +708,5 @@ function getCartCount() {
 // NOTE: This file intentionally does not echo output. Templates that include
 // these helpers should perform escaping (htmlspecialchars) when rendering.
 
-?>
 
 

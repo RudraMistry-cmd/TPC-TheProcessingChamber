@@ -57,14 +57,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         // Store user id in session for verify page
                         $_SESSION['registration_user_id'] = $userId;
 
-                        // Send OTP email using central helper
+                        // Send OTP email using central helper and check result
                         require_once __DIR__ . '/../includes/email.php';
-                        try {
-                            send_email($email, '', '', '', 'otp', ['otp' => $otp]);
-                            $_SESSION['registration_otp_sent'] = true;
-                        } catch (Exception $e) {
-                            $_SESSION['registration_otp_sent'] = false;
-                        }
+                        $res = send_email($email, '', '', '', 'otp', ['otp' => $otp]);
+                        $_SESSION['registration_otp_sent'] = !empty($res['success']);
 
                         // Redirect to verification page where user must enter OTP
                         redirect('pages/register-verify.php');

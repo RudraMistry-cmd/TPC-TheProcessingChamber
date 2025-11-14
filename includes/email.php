@@ -34,27 +34,86 @@ function send_email($to, $subject, $htmlBody, $textBody = '', $templateKey = nul
             $stmt = $pdo->prepare('SELECT * FROM email_templates WHERE template_key = ? LIMIT 1');
             $stmt->execute([$templateKey]);
             $tpl = $stmt->fetch(PDO::FETCH_ASSOC);
+            // If template is missing, attempt to create a sensible default to avoid silent failures
+            if (!$tpl) {
+                $defaults = [
+                    'otp' => [
+                        'subject' => 'Your verification code for {{site_name}}',
+                        'html_body' => '<p>Your verification code is <strong>{{otp}}</strong>. It expires in 10 minutes.</p>',
+                        'text_body' => 'Your verification code is {{otp}}. It expires in 10 minutes.'
+                    ],
+                    'welcome' => [
+                        'subject' => 'Welcome to {{site_name}}',
+                        'html_body' => '<p>Hi {{name}},</p><p>Welcome to {{site_name}} — we\'re glad to have you.</p>',
+                        'text_body' => 'Welcome to {{site_name}}, {{name}}!'
+                    ],
+                    'reset_password' => [
+                        'subject' => 'Reset your {{site_name}} password',
+                        'html_body' => '<p>Hi {{name}},</p><p>Click to reset your password: <a href="{{reset_link}}">Reset password</a></p>',
+                        'text_body' => 'Reset your password: {{reset_link}}'
+                    ],
+                    'order_status' => [
+                        'subject' => 'Order {{order_id}} status update — {{site_name}}',
+                        'html_body' => '<p>Your order <strong>{{order_id}}</strong> status has changed to <strong>{{status}}</strong>.</p>',
+                        'text_body' => 'Order {{order_id}} status: {{status}}'
+                    ],
+                    'payment' => [
+                        'subject' => 'Payment received for order {{order_id}} — {{site_name}}',
+                        'html_body' => '<p>We received payment of {{amount}} for order <strong>{{order_id}}</strong>.</p>',
+                        'text_body' => 'Payment received: {{amount}} for order {{order_id}}'
+                    ],
+                    'delivery' => [
+                        'subject' => 'Delivery update for order {{order_id}} — {{site_name}}',
+                        'html_body' => '<p>Your order <strong>{{order_id}}</strong> is out for delivery. Tracking: {{tracking}}</p>',
+                        'text_body' => 'Delivery update for {{order_id}}: tracking {{tracking}}'
+                    ],
+                    'login' => [
+                        'subject' => 'New sign-in to {{site_name}}',
+                        'html_body' => '<p>Hi {{name}},</p><p>Your account was signed in from a new device or session.</p>',
+                        'text_body' => 'New sign-in to {{site_name}}'
+                    ]
+                ];
+                if (isset($defaults[$templateKey])) {
+                    try {
+                        $d = $defaults[$templateKey];
+                        $ins = $pdo->prepare('INSERT INTO email_templates (template_key, subject, html_body, text_body, created_at) VALUES (?, ?, ?, ?, NOW())');
+                        $ins->execute([$templateKey, $d['subject'], $d['html_body'], $d['text_body']]);
+                        // fetch the inserted template
+                        $stmt->execute([$templateKey]);
+                        $tpl = $stmt->fetch(PDO::FETCH_ASSOC);
+                    } catch (Exception $e) {
+                        // ignore insertion errors and continue without template
+                        $tpl = null;
+                    }
+                }
+            }
             if ($tpl) {
                 // Simple placeholder replacement using {{key}} style
                 $replacements = [];
                 foreach ($context as $k => $v) $replacements['{{'.$k.'}}'] = $v;
-                // Make site name available to templates as {{site}}
+                // Provide common site placeholders to templates (support multiple variants)
                 $replacements['{{site}}'] = SITE_NAME;
+                $replacements['{{site_name}}'] = SITE_NAME;
+                $replacements['{{site-name}}'] = SITE_NAME;
+                $replacements['{{siteUrl}}'] = SITE_URL;
+                $replacements['{{site_url}}'] = SITE_URL;
+                $replacements['{{site-url}}'] = SITE_URL;
+                // Also support legacy {{site}} mapping already present
                 $htmlBody = strtr($tpl['html_body'], $replacements);
                 $textBody = $tpl['text_body'] ? strtr($tpl['text_body'], $replacements) : strip_tags($htmlBody);
                 // Subject handling: allow templates to include {{subject}} or {{site}} or legacy %s
                 $tplSubject = $tpl['subject'] ?? '';
-                if (strpos($tplSubject, '{{subject}}') !== false) {
-                    // replace placeholder with provided subject
-                    $subject = str_replace('{{subject}}', $subject, $tplSubject);
-                } elseif (strpos($tplSubject, '{{site}}') !== false) {
-                    $subject = str_replace('{{site}}', SITE_NAME, $tplSubject);
-                } elseif (strpos($tplSubject, '%s') !== false) {
-                    // legacy: allow sprintf with SITE_NAME
-                    $subject = sprintf($tplSubject, SITE_NAME);
-                } elseif (trim($tplSubject) !== '') {
-                    // use template subject as-is
-                    $subject = $tplSubject;
+                // Replace known placeholders in subject as well
+                if ($tplSubject !== '') {
+                    $subjectReplacements = $replacements;
+                    // allow {{subject}} to be substituted with provided subject
+                    $subjectReplacements['{{subject}}'] = $subject;
+                    // perform replacements
+                    $subject = strtr($tplSubject, $subjectReplacements);
+                    // legacy support for sprintf-style placeholder
+                    if (strpos($subject, '%s') !== false) {
+                        $subject = sprintf($subject, SITE_NAME);
+                    }
                 }
             }
         } catch (Exception $e) {
@@ -85,10 +144,36 @@ function send_email($to, $subject, $htmlBody, $textBody = '', $templateKey = nul
     if ($sender) {
         // Try Gmail API
         $log['provider'] = 'gmail_api';
-        $ok = send_mail_via_gmail($to, $subject, $htmlBody, $textBody);
-        // send_mail_via_gmail returns boolean currently; logs are available in logs/gmail_debug.log
-        $log['code'] = $ok ? 200 : 403;
-        $log['response'] = $ok ? 'OK' : 'Gmail send failed (see logs/gmail_debug.log)';
+        $sendResult = send_mail_via_gmail($to, $subject, $htmlBody, $textBody);
+        // send_mail_via_gmail now returns a structured array: ['success'=>bool,'code'=>int,'response'=>mixed,'provider'=>'gmail_api']
+        if (is_array($sendResult)) {
+            $ok = !empty($sendResult['success']);
+            $log['code'] = $sendResult['code'] ?? ($ok ? 200 : 500);
+            // store response as JSON when possible
+            $log['response'] = is_scalar($sendResult['response']) ? $sendResult['response'] : json_encode($sendResult['response']);
+        } else {
+            // backward compatibility: boolean
+            $ok = (bool)$sendResult;
+            $log['code'] = $ok ? 200 : 403;
+            $log['response'] = $ok ? 'OK' : 'Gmail send failed (see logs/gmail_debug.log)';
+        }
+
+        // If Gmail send failed, try PHP mail as a last-resort fallback (helpful for development)
+        if (!$ok) {
+            try {
+                $phpOk = send_mail_via_php($to, $subject, $htmlBody, $textBody);
+                if ($phpOk) {
+                    $ok = true;
+                    $log['provider'] = 'php_mail_fallback';
+                    $log['code'] = 250;
+                    $log['response'] = 'Sent via PHP mail fallback';
+                } else {
+                    // leave previous log entries intact
+                }
+            } catch (Exception $e) {
+                // ignore
+            }
+        }
         // persist log
         try {
             $ins = $pdo->prepare('INSERT INTO email_logs (user_id, to_email, subject, provider, status_code, response) VALUES (?, ?, ?, ?, ?, ?)');
@@ -119,6 +204,5 @@ function send_email($to, $subject, $htmlBody, $textBody = '', $templateKey = nul
     return ['success' => false, 'provider' => $log['provider'], 'code' => $log['code'], 'response' => $log['response']];
 }
 
-?>
 
 

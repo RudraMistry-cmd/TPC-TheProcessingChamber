@@ -115,9 +115,9 @@ $final_client_secret = $db_client_secret ?: $env_client_secret;
 if (!defined('GOOGLE_CLIENT_ID')) {
     define('GOOGLE_CLIENT_ID', $final_client_id ?: '264001304223-1qk2ehs1djsgg9dve0j8jagaj9c77non.apps.googleusercontent.com');
 }
+
 if (!defined('GOOGLE_CLIENT_SECRET')) {
     define('GOOGLE_CLIENT_SECRET', $final_client_secret ?: '');
 }
 
-?>
 

@@ -65,6 +65,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $msg = 'Failed to disconnect sender: ' . $e->getMessage();
             }
         }
+
+        // Send a test email from the admin UI (supports simple test or template sends)
+        if (isset($_POST['send_test'])) {
+            $test_email = trim($_POST['test_email'] ?? '');
+            $template_key = trim($_POST['template_key'] ?? '');
+            $context_json = trim($_POST['context_json'] ?? '');
+            if (!filter_var($test_email, FILTER_VALIDATE_EMAIL)) {
+                $msg = 'Invalid test email address.';
+            } else {
+                require_once __DIR__ . '/../includes/email.php';
+                $context = [];
+                if ($context_json) {
+                    $decoded = json_decode($context_json, true);
+                    if (is_array($decoded)) $context = $decoded;
+                }
+                if ($template_key !== '') {
+                    $res = send_email($test_email, '', '', '', $template_key, $context);
+                } else {
+                    $res = send_email($test_email, 'Test email from The Processing Chamber', '<p>This is a test message sent from the admin panel.</p>');
+                }
+                if (!empty($res['success'])) {
+                    $msg = 'Test email sent successfully via ' . ($res['provider'] ?? 'provider') . ' (code ' . ($res['code'] ?? 'n/a') . ')';
+                } else {
+                    $msg = 'Test send failed: ' . json_encode($res['response']);
+                }
+            }
+        }
     }
 }
 
@@ -77,11 +104,45 @@ $senders = $sendersStmt->fetchAll(PDO::FETCH_ASSOC);
 
 $current = $senders[0] ?? null;
 
+// Load last email log entry for diagnostics
+try {
+    $lastStmt = $pdo->query('SELECT * FROM email_logs ORDER BY created_at DESC LIMIT 1');
+    $lastLog = $lastStmt->fetch(PDO::FETCH_ASSOC);
+} catch (Exception $e) {
+    $lastLog = null;
+}
+// Check for required email templates
+$requiredTemplates = ['otp', 'welcome', 'reset_password', 'order_status', 'payment', 'delivery', 'login'];
+$missingTemplates = [];
+try {
+    $placeholders = implode(',', array_fill(0, count($requiredTemplates), '?'));
+    $ts = $pdo->prepare('SELECT template_key FROM email_templates WHERE template_key IN (' . $placeholders . ')');
+    $ts->execute($requiredTemplates);
+    $found = $ts->fetchAll(PDO::FETCH_COLUMN, 0);
+    foreach ($requiredTemplates as $k) if (!in_array($k, $found)) $missingTemplates[] = $k;
+} catch (Exception $e) {
+    // If table doesn't exist or query fails, mark all as missing
+    $missingTemplates = $requiredTemplates;
+}
+
 $page_title = 'Gmail Sender Setup';
 require_once __DIR__ . '/includes/admin-header.php';
 ?>
 <main class="main-content">
     <h1>Gmail Sender Setup</h1>
+    <div style="border:1px solid var(--border-color);padding:10px;margin-bottom:12px;background:var(--panel-bg);">
+        <strong>Diagnostics</strong>
+        <div style="margin-top:8px;font-size:0.95em;">
+            <div><strong>Resolved Client ID:</strong> <?php echo htmlspecialchars($clientRow['client_id'] ?? $current['client_id'] ?? GOOGLE_CLIENT_ID ?? 'N/A'); ?></div>
+            <div><strong>Connected Sender:</strong> <?php echo htmlspecialchars($current['email'] ?? 'No sender connected'); ?></div>
+            <div><strong>Last send:</strong> <?php echo $lastLog ? (htmlspecialchars($lastLog['created_at']) . ' — ' . htmlspecialchars($lastLog['to_email']) . ' (' . htmlspecialchars($lastLog['provider']) . ' / ' . htmlspecialchars($lastLog['status_code']) . ')') : 'No recent sends logged'; ?></div>
+            <?php if (!empty($missingTemplates)): ?>
+                <div style="margin-top:8px;color:var(--muted-color)"><strong>Missing templates:</strong> <?php echo htmlspecialchars(implode(', ', $missingTemplates)); ?></div>
+            <?php else: ?>
+                <div style="margin-top:8px;color:var(--muted-color)"><strong>Templates:</strong> All required templates present.</div>
+            <?php endif; ?>
+        </div>
+    </div>
     <?php if (!empty($msg)) echo '<div class="alert alert-success">'.htmlspecialchars($msg).'</div>'; ?>
     <p>To send emails through Gmail, create OAuth credentials in Google Cloud Console and paste them below. Then click Connect to grant the app permission to send as the selected account.</p>
     <form method="POST">
@@ -96,6 +157,15 @@ require_once __DIR__ . '/includes/admin-header.php';
         </div>
         <div style="margin-top:10px;">
             <button type="submit" name="save_client" class="btn">Save</button>
+            <div style="display:inline-block;margin-left:8px;">
+                <input type="email" name="test_email" placeholder="test@example.com" style="padding:6px;" />
+                <button type="submit" name="send_test" class="btn" style="margin-left:6px;">Send Test</button>
+            </div>
+            <div style="margin-top:8px;">
+                <label style="display:block;margin-top:8px;font-size:0.95em;">Optional: send template</label>
+                <input type="text" name="template_key" placeholder="template key (e.g. otp)" style="padding:6px;width:220px;" />
+                <input type="text" name="context_json" placeholder='context JSON (e.g. {"otp":123456})' style="padding:6px;width:380px;margin-left:8px;" />
+            </div>
             <?php
             $useClientId = $clientRow['client_id'] ?? $current['client_id'] ?? '';
             $useClientSecret = $clientRow['client_secret'] ?? $current['client_secret'] ?? '';

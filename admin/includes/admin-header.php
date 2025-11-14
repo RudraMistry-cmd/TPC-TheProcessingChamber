@@ -12,9 +12,9 @@ require_once __DIR__ . '/../../includes/auth.php';
 // Ensure general helpers are available (defines isAdmin, isLoggedIn, etc.)
 require_once __DIR__ . '/../../includes/functions.php';
 
-// Redirect if not admin
+// Redirect if not admin — send to admin login (avoid relative '..' artifacts)
 if (!isAdmin()) {
-    redirect('../index.php');
+    redirect('admin/login.php');
 }
 
 // Default page title when admin pages do not set $page_title
@@ -81,7 +81,7 @@ $current_page = basename($_SERVER['SCRIPT_NAME'] ?? ($_SERVER['PHP_SELF'] ?? '')
 
         <ul class="nav-menu">
             <!-- View Site removed per user request -->
-            <li><a href="../../logout.php"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
+            <li><a href="<?php echo SITE_URL; ?>/logout.php"><i class="fas fa-sign-out-alt"></i> Logout</a></li>
         </ul>
 
         <button class="theme-toggle" id="themeToggle">
@@ -96,7 +96,7 @@ $current_page = basename($_SERVER['SCRIPT_NAME'] ?? ($_SERVER['PHP_SELF'] ?? '')
             <h1><?php echo $page_title; ?></h1>
             <div class="user-actions">
                 <span>Welcome, <?php echo $_SESSION['user_name']; ?></span>
-                <a href="../../logout.php"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                <a href="<?php echo SITE_URL; ?>/logout.php"><i class="fas fa-sign-out-alt"></i> Logout</a>
             </div>
         </div>
 
