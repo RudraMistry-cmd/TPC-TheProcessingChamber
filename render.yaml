@@ -1,0 +1,45 @@
+services:
+  - type: web
+    name: processing-chamber-web
+    env: php
+    plan: free
+    buildCommand: bash build.sh
+    startCommand: php -S 0.0.0.0:10000
+    healthCheckPath: /
+    envVars:
+      - key: SITE_URL
+        value: https://${RENDER_EXTERNAL_HOSTNAME}
+      - key: DB_HOST
+        fromDatabase:
+          name: processing-chamber-db
+          property: host
+      - key: DB_NAME
+        fromDatabase:
+          name: processing-chamber-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: processing-chamber-db
+          property: user
+      - key: DB_PASS
+        fromDatabase:
+          name: processing-chamber-db
+          property: password
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+    depends_on:
+      - processing-chamber-db
+
+  - type: pserv
+    name: processing-chamber-db
+    env: mysql
+    plan: free
+    ipAllowList: []
+    databaseName: processing_chamber
+    envVars:
+      - key: MYSQL_CHARSET
+        value: utf8mb4
+      - key: MYSQL_COLLATION
+        value: utf8mb4_unicode_ci
