@@ -72,17 +72,41 @@ if (!extension_loaded('pdo_mysql')) {
 
 try {
     // Create a shared PDO instance for the app. Keep attributes explicit.
-    $pdo = new PDO("mysql:host=" . DB_HOST . ";port=" . DB_PORT . ";dbname=" . DB_NAME, DB_USER, DB_PASS);
-    if (defined('PDO::ATTR_ERRMODE')) {
-        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-    } else {
-        // Backwards-compatible numeric constants if needed
-        $pdo->setAttribute(3, 2); // ATTR_ERRMODE = 3, ERRMODE_EXCEPTION = 2
-    }
+    // Set connection timeout and retry on failure for free-tier databases that may sleep
+    $pdo = new PDO(
+        "mysql:host=" . DB_HOST . ";port=" . DB_PORT . ";dbname=" . DB_NAME,
+        DB_USER,
+        DB_PASS,
+        [
+            PDO::ATTR_TIMEOUT => 10,
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
+        ]
+    );
 
 } catch (PDOException $e) {
-    // Don't reveal sensitive details in production; for development show the message.
-    die("Database connection failed: " . $e->getMessage());
+    // Retry once if connection fails (for Render free-tier database spin-down)
+    if (strpos($e->getMessage(), 'gone away') !== false || 
+        strpos($e->getMessage(), 'Connection refused') !== false ||
+        strpos($e->getMessage(), 'No such file') !== false) {
+        
+        try {
+            $pdo = new PDO(
+                "mysql:host=" . DB_HOST . ";port=" . DB_PORT . ";dbname=" . DB_NAME,
+                DB_USER,
+                DB_PASS,
+                [
+                    PDO::ATTR_TIMEOUT => 10,
+                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
+                ]
+            );
+        } catch (PDOException $retryE) {
+            die("Database connection failed: " . $retryE->getMessage());
+        }
+    } else {
+        die("Database connection failed: " . $e->getMessage());
+    }
 } catch (Exception $e) {
     die("Database error: " . $e->getMessage());
 }
