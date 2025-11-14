@@ -36,11 +36,12 @@ RUN chown -R www-data:www-data /var/www/html
 RUN chmod -R 755 /var/www/html
 RUN chmod -R 775 /var/www/html/logs
 
-# Configure Apache
+# Configure Apache to listen on port 10000 for Render
+RUN sed -i 's/Listen 80/Listen 10000/' /etc/apache2/ports.conf
 RUN echo "ServerName localhost" >> /etc/apache2/apache2.conf
 
-# Expose port 80
-EXPOSE 80
+# Expose port 10000
+EXPOSE 10000
 
 # Start Apache
 CMD ["apache2-foreground"]
