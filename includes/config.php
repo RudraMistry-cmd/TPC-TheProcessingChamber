@@ -47,6 +47,7 @@ if (session_status() === PHP_SESSION_NONE) {
 // Prefer environment variables for credentials so secrets are not stored in VCS.
 // If environment variables are not provided, fall back to safe local defaults.
 define('DB_HOST', getenv('DB_HOST') ?: 'localhost');
+define('DB_PORT', getenv('DB_PORT') ?: '3306');
 define('DB_NAME', getenv('DB_NAME') ?: 'processing_chamber');
 define('DB_USER', getenv('DB_USER') ?: 'root');
 define('DB_PASS', getenv('DB_PASS') ?: '');
@@ -71,7 +72,7 @@ if (!extension_loaded('pdo_mysql')) {
 
 try {
     // Create a shared PDO instance for the app. Keep attributes explicit.
-    $pdo = new PDO("mysql:host=" . DB_HOST . ";dbname=" . DB_NAME, DB_USER, DB_PASS);
+    $pdo = new PDO("mysql:host=" . DB_HOST . ";port=" . DB_PORT . ";dbname=" . DB_NAME, DB_USER, DB_PASS);
     if (defined('PDO::ATTR_ERRMODE')) {
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     } else {
