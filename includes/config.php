@@ -80,7 +80,8 @@ try {
         [
             PDO::ATTR_TIMEOUT => 10,
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_PERSISTENT => true  // Enable connection pooling
         ]
     );
 
@@ -90,6 +91,8 @@ try {
         strpos($e->getMessage(), 'Connection refused') !== false ||
         strpos($e->getMessage(), 'No such file') !== false) {
         
+        sleep(2); // Wait 2 seconds before retry
+        
         try {
             $pdo = new PDO(
                 "mysql:host=" . DB_HOST . ";port=" . DB_PORT . ";dbname=" . DB_NAME,
@@ -98,11 +101,12 @@ try {
                 [
                     PDO::ATTR_TIMEOUT => 10,
                     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
+                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                    PDO::ATTR_PERSISTENT => true
                 ]
             );
         } catch (PDOException $retryE) {
-            die("Database connection failed: " . $retryE->getMessage());
+            die("Database connection failed (retry): " . $retryE->getMessage());
         }
     } else {
         die("Database connection failed: " . $e->getMessage());
