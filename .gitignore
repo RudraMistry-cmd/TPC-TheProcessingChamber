@@ -1,0 +1,24 @@
+# Ignore local environment file with secrets
+.env
+
+# Ignore OS files
+.DS_Store
+Thumbs.db
+
+# Node / build
+node_modules/
+/dist/
+
+# Composer vendor (uncomment if you prefer not to commit vendor)
+# vendor/
+
+# Logs and temporary
+logs/
+*.log
+
+# IDE settings
+.vscode/
+.idea/
+
+# Avoid committing backups
+Unnecessary_files/

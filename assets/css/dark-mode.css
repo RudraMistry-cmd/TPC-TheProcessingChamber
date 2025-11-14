@@ -1,0 +1,84 @@
+/*
+ * assets/css/dark-mode.css
+ *
+ * Supplemental dark-mode stylesheet. Contains CSS variable overrides and
+ * component-specific tweaks optimized for dark themes. The JS toggles the
+ * `dark-mode` class on <body> and this file provides the appearance changes.
+ */
+
+/* Additional dark mode styles */
+.dark-mode .alert {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+}
+
+.dark-mode .form-container {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+}
+
+.dark-mode table {
+    background-color: var(--card-bg);
+}
+
+.dark-mode table th {
+    background-color: var(--primary);
+    color: white;
+}
+
+.dark-mode .product-card {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+}
+
+.dark-mode .category-card {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+}
+
+.dark-mode .search-bar input {
+    background-color: var(--body-bg);
+    color: var(--body-text);
+    border: 1px solid var(--border-color);
+}
+
+.dark-mode .form-group input,
+.dark-mode .form-group select,
+.dark-mode .form-group textarea {
+    background-color: var(--body-bg);
+    color: var(--body-text);
+    border: 1px solid var(--border-color);
+}
+
+.dark-mode .breadcrumb a {
+    color: var(--secondary);
+}
+
+.dark-mode .breadcrumb span {
+    color: var(--body-text);
+}
+
+/* Mobile navigation improvements for dark mode */
+@media (max-width: 992px) {
+    .dark-mode .sidebar {
+        background-color: var(--nav-bg);
+    }
+
+    .dark-mode .nav-toggle {
+        background-color: var(--primary);
+        color: white;
+    }
+}
+
+    /* Remove border from theme toggle in dark mode for a cleaner look */
+    .dark-mode .header-theme-toggle {
+        border: none;
+    }
+
+    /* Make sure product cards in dark mode use the card background and no harsh borders */
+    .dark-mode .products-grid .product-card,
+    .dark-mode .related-products .product-card {
+        background-color: var(--card-bg);
+        border: none;
+    }
+
