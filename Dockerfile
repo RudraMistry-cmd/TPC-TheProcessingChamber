@@ -30,7 +30,8 @@ COPY . /var/www/html/
 # Install PHP dependencies
 RUN composer install --no-dev --optimize-autoloader
 
-# Set proper permissions
+# Create logs directory and set proper permissions
+RUN mkdir -p /var/www/html/logs
 RUN chown -R www-data:www-data /var/www/html
 RUN chmod -R 755 /var/www/html
 RUN chmod -R 775 /var/www/html/logs
