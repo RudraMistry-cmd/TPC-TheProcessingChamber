@@ -47,10 +47,11 @@ if (session_status() === PHP_SESSION_NONE) {
 // Prefer environment variables for credentials so secrets are not stored in VCS.
 // If environment variables are not provided, fall back to safe local defaults.
 define('DB_HOST', getenv('DB_HOST') ?: 'localhost');
-define('DB_PORT', getenv('DB_PORT') ?: '3306');
+define('DB_PORT', getenv('DB_PORT') ?: '5432');  // PostgreSQL default port
 define('DB_NAME', getenv('DB_NAME') ?: 'processing_chamber');
-define('DB_USER', getenv('DB_USER') ?: 'root');
+define('DB_USER', getenv('DB_USER') ?: 'postgres');
 define('DB_PASS', getenv('DB_PASS') ?: '');
+define('DB_TYPE', getenv('DB_TYPE') ?: 'pgsql');  // 'pgsql' for PostgreSQL, 'mysql' for MySQL
 
 // -----------------------------
 // Site configuration
@@ -72,30 +73,44 @@ if (!extension_loaded('pdo_mysql')) {
 
 try {
     // Create a shared PDO instance for the app. Keep attributes explicit.
-    // Set connection timeout and retry on failure for free-tier databases that may sleep
+    // Support both PostgreSQL and MySQL connections
+    if (DB_TYPE === 'pgsql') {
+        // PostgreSQL connection string
+        $dsn = "pgsql:host=" . DB_HOST . ";port=" . DB_PORT . ";dbname=" . DB_NAME;
+    } else {
+        // MySQL connection string (fallback)
+        $dsn = "mysql:host=" . DB_HOST . ";port=" . DB_PORT . ";dbname=" . DB_NAME;
+    }
+    
     $pdo = new PDO(
-        "mysql:host=" . DB_HOST . ";port=" . DB_PORT . ";dbname=" . DB_NAME,
+        $dsn,
         DB_USER,
         DB_PASS,
         [
             PDO::ATTR_TIMEOUT => 10,
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_PERSISTENT => true  // Enable connection pooling
+            PDO::ATTR_PERSISTENT => true
         ]
     );
 
 } catch (PDOException $e) {
-    // Retry once if connection fails (for Render free-tier database spin-down)
+    // Retry once if connection fails
     if (strpos($e->getMessage(), 'gone away') !== false || 
         strpos($e->getMessage(), 'Connection refused') !== false ||
         strpos($e->getMessage(), 'No such file') !== false) {
         
-        sleep(2); // Wait 2 seconds before retry
+        sleep(2);
         
         try {
+            if (DB_TYPE === 'pgsql') {
+                $dsn = "pgsql:host=" . DB_HOST . ";port=" . DB_PORT . ";dbname=" . DB_NAME;
+            } else {
+                $dsn = "mysql:host=" . DB_HOST . ";port=" . DB_PORT . ";dbname=" . DB_NAME;
+            }
+            
             $pdo = new PDO(
-                "mysql:host=" . DB_HOST . ";port=" . DB_PORT . ";dbname=" . DB_NAME,
+                $dsn,
                 DB_USER,
                 DB_PASS,
                 [
