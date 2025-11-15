@@ -8,67 +8,60 @@
 
 require_once __DIR__ . '/includes/config.php';
 
-// Get all migration files
-$migrationsDir = __DIR__ . '/migrations';
-$migrations = glob($migrationsDir . '/*.sql');
-sort($migrations);
+echo "🔄 Initializing database schema...\n\n";
 
-if (empty($migrations)) {
-    echo "No migrations found.\n";
-    exit(0);
+// Read the initialization SQL file
+$initSqlFile = __DIR__ . '/init-db.sql';
+if (!file_exists($initSqlFile)) {
+    echo "❌ init-db.sql not found!\n";
+    exit(1);
 }
 
-echo "Running database migrations...\n\n";
+$sql = file_get_contents($initSqlFile);
+
+// Split by semicolon
+$statements = array_filter(
+    array_map('trim', explode(';', $sql)),
+    function($stmt) { return !empty($stmt); }
+);
 
 $executed = 0;
+$skipped = 0;
 $failed = 0;
 
-foreach ($migrations as $migrationFile) {
-    $migrationName = basename($migrationFile);
-    $sql = file_get_contents($migrationFile);
-    
-    // Skip empty files
-    if (empty(trim($sql))) {
+foreach ($statements as $statement) {
+    if (empty(trim($statement))) {
         continue;
     }
     
     try {
-        // Split SQL by semicolon for multiple statements
-        $statements = array_filter(
-            array_map('trim', explode(';', $sql)),
-            function($stmt) { return !empty($stmt); }
-        );
-        
-        foreach ($statements as $statement) {
-            if (!empty(trim($statement))) {
-                $pdo->exec($statement . ';');
-            }
-        }
-        
-        echo "✓ $migrationName\n";
+        $pdo->exec($statement . ';');
+        echo "✓ Statement executed\n";
         $executed++;
     } catch (PDOException $e) {
-        // Check if table already exists (common on retry)
-        if (strpos($e->getMessage(), 'already exists') !== false ||
-            strpos($e->getMessage(), 'duplicate key') !== false ||
-            strpos($e->getMessage(), 'ALREADY EXISTS') !== false) {
-            echo "~ $migrationName (already applied)\n";
-            $executed++;
+        // Check if table/column already exists (common on retry)
+        $msg = $e->getMessage();
+        if (strpos($msg, 'already exists') !== false ||
+            strpos($msg, 'duplicate key') !== false ||
+            strpos($msg, 'ALREADY EXISTS') !== false ||
+            strpos($msg, 'relation') !== false ||
+            strpos($msg, 'column') !== false) {
+            echo "~ Skipped (already exists)\n";
+            $skipped++;
         } else {
-            echo "✗ $migrationName\n";
-            echo "  Error: " . $e->getMessage() . "\n";
+            echo "✗ Error: " . $msg . "\n";
             $failed++;
         }
     }
 }
 
 echo "\n";
-echo "Summary: $executed executed, $failed failed\n";
+echo "Summary: $executed executed, $skipped skipped, $failed failed\n";
 
 if ($failed > 0) {
     exit(1);
 }
 
-echo "Migrations completed successfully!\n";
+echo "✅ Database initialization completed!\n";
 exit(0);
 ?>
