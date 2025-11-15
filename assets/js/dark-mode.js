@@ -5,14 +5,17 @@
  * Works with `script.js`'s theme toggles. This file intentionally keeps only
  * theme-related logic for separation of concerns.
  */
-// Enhanced dark mode functionality
+
+// Initialize on load
+window.addEventListener('load', function() {
+    console.log('[Dark Mode] Page loaded, initializing...');
+    initDarkMode();
+    setupDarkModeToggle();
+});
+
+// Also try DOMContentLoaded
 document.addEventListener('DOMContentLoaded', function() {
     console.log('[Dark Mode] DOMContentLoaded triggered');
-    // Initialize dark mode
-    initDarkMode();
-
-    // Add event listeners
-    setupDarkModeToggle();
 });
 
 function initDarkMode() {
@@ -25,47 +28,71 @@ function initDarkMode() {
     if (savedTheme === 'dark-mode' || (!savedTheme && osPrefersDark)) {
         document.body.classList.add('dark-mode');
         updateThemeButton('dark-mode');
+        console.log('[Dark Mode] Applied dark mode on init');
     }
 }
 
 function setupDarkModeToggle() {
-    // Try both IDs (themeToggle and headerThemeToggle) for compatibility
-    const themeToggle = document.getElementById('themeToggle') || document.getElementById('headerThemeToggle');
+    // Find the button
+    const themeToggle = document.getElementById('headerThemeToggle');
     
-    console.log('[Dark Mode] Looking for toggle button...');
-    console.log('[Dark Mode] themeToggle element:', themeToggle);
+    console.log('[Dark Mode] setupDarkModeToggle() called');
+    console.log('[Dark Mode] Button element:', themeToggle);
 
-    if (themeToggle) {
-        console.log('[Dark Mode] Found toggle button, adding click listener');
-        themeToggle.addEventListener('click', function() {
-            console.log('[Dark Mode] Toggle clicked!');
-            document.body.classList.toggle('dark-mode');
-
-            if (document.body.classList.contains('dark-mode')) {
-                localStorage.setItem('theme', 'dark-mode');
-                updateThemeButton('dark-mode');
-                console.log('[Dark Mode] Switched to dark mode');
-            } else {
-                localStorage.removeItem('theme');
-                updateThemeButton('light-mode');
-                console.log('[Dark Mode] Switched to light mode');
-            }
-        });
-    } else {
-        console.warn('[Dark Mode] Toggle button not found!');
+    if (!themeToggle) {
+        console.error('[Dark Mode] headerThemeToggle button not found!');
+        console.log('[Dark Mode] Available elements with id:', Array.from(document.querySelectorAll('[id]')).map(e => e.id).join(', '));
+        return;
     }
+
+    console.log('[Dark Mode] Button found! Current innerHTML:', themeToggle.innerHTML);
+    
+    // Remove any previous listeners by cloning
+    const newToggle = themeToggle.cloneNode(true);
+    themeToggle.parentNode.replaceChild(newToggle, themeToggle);
+    
+    // Add click listener to the new element
+    newToggle.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        
+        console.log('[Dark Mode] *** BUTTON CLICKED ***');
+        console.log('[Dark Mode] Current body classes:', document.body.className);
+        
+        const isDarkMode = document.body.classList.contains('dark-mode');
+        console.log('[Dark Mode] Currently in dark mode?', isDarkMode);
+        
+        document.body.classList.toggle('dark-mode');
+        
+        const nowDark = document.body.classList.contains('dark-mode');
+        console.log('[Dark Mode] After toggle, dark mode?', nowDark);
+        console.log('[Dark Mode] New body classes:', document.body.className);
+
+        if (nowDark) {
+            localStorage.setItem('theme', 'dark-mode');
+            updateThemeButton('dark-mode');
+            console.log('[Dark Mode] ✓ Switched to DARK mode');
+        } else {
+            localStorage.removeItem('theme');
+            updateThemeButton('light-mode');
+            console.log('[Dark Mode] ✓ Switched to LIGHT mode');
+        }
+    });
 }
 
 function updateThemeButton(theme) {
-    // Try both IDs (themeToggle and headerThemeToggle) for compatibility
-    const themeToggle = document.getElementById('themeToggle') || document.getElementById('headerThemeToggle');
+    const themeToggle = document.getElementById('headerThemeToggle');
 
     if (themeToggle) {
         if (theme === 'dark-mode') {
             themeToggle.innerHTML = '<i class="fas fa-sun"></i> <span>Light Mode</span>';
+            console.log('[Dark Mode] Button updated to show "Light Mode"');
         } else {
             themeToggle.innerHTML = '<i class="fas fa-moon"></i> <span>Dark Mode</span>';
+            console.log('[Dark Mode] Button updated to show "Dark Mode"');
         }
+    } else {
+        console.warn('[Dark Mode] Cannot update button - element not found');
     }
 }
 
