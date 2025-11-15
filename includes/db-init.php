@@ -13,8 +13,9 @@ function ensureDatabaseReady() {
     $checked = true;
     
     try {
-        // Test basic connectivity and check if featured column exists
+        // Test basic connectivity and check if all columns exist
         $result = $pdo->query('SELECT featured FROM products LIMIT 1');
+        $result = $pdo->query('SELECT role FROM users LIMIT 1');
         return true;
     } catch (Throwable $e) {
         // Either table doesn't exist or column missing
@@ -25,8 +26,8 @@ function ensureDatabaseReady() {
             return initializeTables();
         }
         
-        // If featured column missing, add it
-        if (preg_match('/Unknown column.*featured|column.*does not exist/i', $errorMsg)) {
+        // If any column missing, run alterations
+        if (preg_match('/Unknown column|column.*does not exist|does not exist/i', $errorMsg)) {
             return alterTables();
         }
         

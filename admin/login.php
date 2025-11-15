@@ -7,6 +7,7 @@
  */
 
 require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../includes/db-init.php';
 
 // If already authenticated as admin, send to dashboard
 if (isset($_SESSION['user_id']) && isset($_SESSION['user_role']) && $_SESSION['user_role'] === 'admin') {
@@ -23,23 +24,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (empty($email) || empty($password)) {
         $error = "Please fill in all fields.";
     } else {
-        // Check if user exists and is admin
-        $stmt = $pdo->prepare("SELECT * FROM users WHERE email = ? AND role = 'admin'");
-        $stmt->execute([$email]);
-        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+        try {
+            // Check if user exists and is admin
+            $stmt = $pdo->prepare("SELECT * FROM users WHERE email = ? AND role = 'admin'");
+            $stmt->execute([$email]);
+            $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        if ($user && password_verify($password, $user['password'])) {
-            // Set session variables
-            $_SESSION['user_id'] = $user['id'];
-            $_SESSION['user_name'] = $user['name'];
-            $_SESSION['user_email'] = $user['email'];
-            $_SESSION['user_role'] = $user['role'];
+            if ($user && password_verify($password, $user['password'])) {
+                // Set session variables
+                $_SESSION['user_id'] = $user['id'];
+                $_SESSION['user_name'] = $user['name'];
+                $_SESSION['user_email'] = $user['email'];
+                $_SESSION['user_role'] = $user['role'];
 
-            // Redirect to admin dashboard
-            header('Location: index.php');
-            exit;
-        } else {
-            $error = "Invalid email or password, or you don't have admin privileges.";
+                // Redirect to admin dashboard
+                header('Location: index.php');
+                exit;
+            } else {
+                $error = "Invalid email or password, or you don't have admin privileges.";
+            }
+        } catch (PDOException $e) {
+            // If role column doesn't exist, show helpful error
+            if (preg_match('/role|column.*does not exist/i', $e->getMessage())) {
+                $error = "Database schema error. Please contact administrator. (Missing role column)";
+                error_log("Admin login error - role column missing: " . $e->getMessage());
+            } else {
+                $error = "Database error: " . $e->getMessage();
+                error_log("Admin login error: " . $e->getMessage());
+            }
         }
     }
 }
