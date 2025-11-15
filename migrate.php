@@ -2,11 +2,30 @@
 /**
  * Database Migration Runner
  * Works with both MySQL and PostgreSQL
+ * Includes retry logic for database connection timeouts
  * 
  * Usage: php migrate.php
  */
 
 require_once __DIR__ . '/includes/config.php';
+
+// Ensure database is connected with retries
+$retries = 0;
+$maxRetries = 10;
+while ($retries < $maxRetries) {
+    try {
+        $pdo->query('SELECT 1');
+        break; // Connection successful
+    } catch (Exception $e) {
+        $retries++;
+        if ($retries >= $maxRetries) {
+            echo "❌ Database connection failed after $maxRetries attempts\n";
+            exit(1);
+        }
+        echo "Waiting for database to be ready (attempt $retries/$maxRetries)...\n";
+        sleep(2);
+    }
+}
 
 echo "🔄 Initializing database schema...\n\n";
 
