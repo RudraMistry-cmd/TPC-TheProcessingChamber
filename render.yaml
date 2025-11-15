@@ -32,12 +32,8 @@ services:
 
   - type: pserv
     name: processing-chamber-db
-    env: mysql
+    env: postgres
     plan: free
     ipAllowList: []
     databaseName: processing_chamber
-    envVars:
-      - key: MYSQL_CHARSET
-        value: utf8mb4
-      - key: MYSQL_COLLATION
-        value: utf8mb4_unicode_ci
+    envVars: []
