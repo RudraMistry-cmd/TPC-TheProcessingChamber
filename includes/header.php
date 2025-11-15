@@ -7,38 +7,7 @@
  * (from includes/functions.php) to fetch data.
  */
 require_once __DIR__ . '/config.php';
-
-// Auto-initialize database if tables don't exist (handles first-time deploys on Render)
-// This is a safety net for when migrations fail to run during Docker build
-if (!function_exists('initDbIfNeeded')) {
-    function initDbIfNeeded() {
-        global $pdo;
-        static $initialized = false;
-        if ($initialized) return;
-        
-        try {
-            // Quick test to see if tables exist
-            $pdo->query('SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() LIMIT 1');
-            $initialized = true;
-        } catch (Throwable $e) {
-            // Tables might not exist, try to run migrations silently
-            $migrateFile = __DIR__ . '/../migrate.php';
-            if (file_exists($migrateFile)) {
-                ob_start();
-                try {
-                    require_once $migrateFile;
-                } catch (Throwable $migrateErr) {
-                    // Migration failed, but don't break the page
-                }
-                ob_end_clean();
-            }
-            $initialized = true;
-        }
-    }
-}
-
-initDbIfNeeded();
-
+require_once __DIR__ . '/db-init.php';
 require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/auth.php';
 
