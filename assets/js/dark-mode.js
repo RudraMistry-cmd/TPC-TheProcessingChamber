@@ -26,7 +26,8 @@ function initDarkMode() {
 }
 
 function setupDarkModeToggle() {
-    const themeToggle = document.getElementById('themeToggle');
+    // Try both IDs (themeToggle and headerThemeToggle) for compatibility
+    const themeToggle = document.getElementById('themeToggle') || document.getElementById('headerThemeToggle');
 
     if (themeToggle) {
         themeToggle.addEventListener('click', function() {
@@ -44,7 +45,8 @@ function setupDarkModeToggle() {
 }
 
 function updateThemeButton(theme) {
-    const themeToggle = document.getElementById('themeToggle');
+    // Try both IDs (themeToggle and headerThemeToggle) for compatibility
+    const themeToggle = document.getElementById('themeToggle') || document.getElementById('headerThemeToggle');
 
     if (themeToggle) {
         if (theme === 'dark-mode') {

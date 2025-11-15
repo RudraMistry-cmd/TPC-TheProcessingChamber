@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS products (
     category_id INT REFERENCES categories(id),
     stock INT DEFAULT 0,
     image_url VARCHAR(255),
+    featured INT DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
