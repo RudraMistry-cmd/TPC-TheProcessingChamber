@@ -68,6 +68,7 @@
     </div>
 </footer>
 <script src="<?php echo (defined('SITE_URL') ? SITE_URL : ''); ?>/assets/js/script.js"></script>
+<script src="<?php echo (defined('SITE_URL') ? SITE_URL : ''); ?>/assets/js/dark-mode.js"></script>
 <script src="<?php echo (defined('SITE_URL') ? SITE_URL : ''); ?>/assets/js/fa-fallback.js"></script>
 </body>
 </html>
