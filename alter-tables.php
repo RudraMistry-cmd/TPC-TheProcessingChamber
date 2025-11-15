@@ -11,6 +11,8 @@ echo "🔄 Running table alterations...\n\n";
 $alterations = [
     // Add featured column to products if it doesn't exist
     "ALTER TABLE products ADD COLUMN IF NOT EXISTS featured INT DEFAULT 0",
+    // Add role column to users if it doesn't exist
+    "ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(50) DEFAULT 'customer'",
 ];
 
 $executed = 0;

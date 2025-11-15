@@ -92,9 +92,10 @@ function alterTables() {
     global $pdo;
     
     try {
-        // Add featured column if it doesn't exist
+        // Add missing columns if they don't exist
         $alterations = [
             "ALTER TABLE products ADD COLUMN featured INT DEFAULT 0",
+            "ALTER TABLE users ADD COLUMN role VARCHAR(50) DEFAULT 'customer'",
         ];
         
         foreach ($alterations as $alteration) {
