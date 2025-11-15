@@ -7,6 +7,7 @@
  */
 // Enhanced dark mode functionality
 document.addEventListener('DOMContentLoaded', function() {
+    console.log('[Dark Mode] DOMContentLoaded triggered');
     // Initialize dark mode
     initDarkMode();
 
@@ -19,6 +20,8 @@ function initDarkMode() {
     const savedTheme = localStorage.getItem('theme');
     const osPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
 
+    console.log('[Dark Mode] Initializing... savedTheme:', savedTheme, 'osPrefersDark:', osPrefersDark);
+
     if (savedTheme === 'dark-mode' || (!savedTheme && osPrefersDark)) {
         document.body.classList.add('dark-mode');
         updateThemeButton('dark-mode');
@@ -28,19 +31,28 @@ function initDarkMode() {
 function setupDarkModeToggle() {
     // Try both IDs (themeToggle and headerThemeToggle) for compatibility
     const themeToggle = document.getElementById('themeToggle') || document.getElementById('headerThemeToggle');
+    
+    console.log('[Dark Mode] Looking for toggle button...');
+    console.log('[Dark Mode] themeToggle element:', themeToggle);
 
     if (themeToggle) {
+        console.log('[Dark Mode] Found toggle button, adding click listener');
         themeToggle.addEventListener('click', function() {
+            console.log('[Dark Mode] Toggle clicked!');
             document.body.classList.toggle('dark-mode');
 
             if (document.body.classList.contains('dark-mode')) {
                 localStorage.setItem('theme', 'dark-mode');
                 updateThemeButton('dark-mode');
+                console.log('[Dark Mode] Switched to dark mode');
             } else {
                 localStorage.removeItem('theme');
                 updateThemeButton('light-mode');
+                console.log('[Dark Mode] Switched to light mode');
             }
         });
+    } else {
+        console.warn('[Dark Mode] Toggle button not found!');
     }
 }
 
