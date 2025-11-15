@@ -168,8 +168,18 @@ $env_client_secret = getenv('GOOGLE_CLIENT_SECRET') ?: '';
 $final_client_id = $db_client_id ?: $env_client_id;
 $final_client_secret = $db_client_secret ?: $env_client_secret;
 
+// Detect if we're on Render (production)
+$isRender = !empty(getenv('RENDER')) || !empty(getenv('RENDER_EXTERNAL_HOSTNAME'));
+
 if (!defined('GOOGLE_CLIENT_ID')) {
-    define('GOOGLE_CLIENT_ID', $final_client_id ?: '264001304223-1qk2ehs1djsgg9dve0j8jagaj9c77non.apps.googleusercontent.com');
+    // On Render, require explicit Google Client ID
+    if ($isRender && !$final_client_id) {
+        define('GOOGLE_CLIENT_ID', '');
+        error_log('WARNING: GOOGLE_CLIENT_ID not set on Render. Google Sign-In will not work.');
+    } else {
+        // Localhost fallback for local development
+        define('GOOGLE_CLIENT_ID', $final_client_id ?: '264001304223-1qk2ehs1djsgg9dve0j8jagaj9c77non.apps.googleusercontent.com');
+    }
 }
 
 if (!defined('GOOGLE_CLIENT_SECRET')) {
