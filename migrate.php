@@ -19,10 +19,22 @@ if (!file_exists($initSqlFile)) {
 
 $sql = file_get_contents($initSqlFile);
 
-// Split by semicolon
+// Remove comments and split by semicolon
+$lines = explode("\n", $sql);
+$cleanedSql = "";
+foreach ($lines as $line) {
+    $trimmed = trim($line);
+    // Skip empty lines and pure comment lines
+    if (empty($trimmed) || preg_match('/^--/', $trimmed)) {
+        continue;
+    }
+    $cleanedSql .= $line . "\n";
+}
+
+// Split by semicolon and clean
 $statements = array_filter(
-    array_map('trim', explode(';', $sql)),
-    function($stmt) { return !empty($stmt) && !preg_match('/^--/', trim($stmt)); }
+    array_map('trim', explode(';', $cleanedSql)),
+    function($stmt) { return !empty($stmt); }
 );
 
 echo "Found " . count($statements) . " SQL statements to execute\n\n";
@@ -30,29 +42,28 @@ echo "Found " . count($statements) . " SQL statements to execute\n\n";
 $executed = 0;
 $skipped = 0;
 $failed = 0;
+$statementNum = 0;
 
-foreach ($statements as $i => $statement) {
-    if (empty(trim($statement))) {
+foreach ($statements as $statement) {
+    $trimmedStmt = trim($statement);
+    if (empty($trimmedStmt)) {
         continue;
     }
     
-    // Skip comments
-    if (preg_match('/^--/', trim($statement))) {
-        continue;
-    }
+    $statementNum++;
     
     try {
-        $pdo->exec(trim($statement) . ';');
-        echo "✓ Statement " . ($i+1) . " executed\n";
+        $pdo->exec($trimmedStmt);
+        echo "✓ Statement " . $statementNum . " executed\n";
         $executed++;
     } catch (PDOException $e) {
         // Check if table/column already exists (common on retry)
         $msg = $e->getMessage();
         if (preg_match('/already exists|duplicate key|relation|column|ALREADY EXISTS/i', $msg)) {
-            echo "~ Statement " . ($i+1) . " skipped (already exists)\n";
+            echo "~ Statement " . $statementNum . " skipped (already exists)\n";
             $skipped++;
         } else {
-            echo "✗ Statement " . ($i+1) . " failed: " . $msg . "\n";
+            echo "✗ Statement " . $statementNum . " failed: " . $msg . "\n";
             $failed++;
         }
     }
