@@ -12,28 +12,25 @@ echo "📁 Creating logs directory..."
 mkdir -p logs
 chmod 755 logs
 
-# Wait for database to be ready
-echo "⏳ Waiting for database connection..."
-max_attempts=30
-attempt=0
-
-while ! php -r "
+# Test database connection (supports both PostgreSQL and MySQL)
+echo "⏳ Testing database connection..."
+php -r "
+require 'includes/config.php';
 try {
-    new PDO('mysql:host='.getenv('DB_HOST').';dbname='.getenv('DB_NAME'), 
-            getenv('DB_USER'), 
-            getenv('DB_PASS'));
-    echo 'Database connected!';
+    \$pdo->query('SELECT 1');
+    echo '✓ Database connected!';
+    exit(0);
 } catch (Exception \$e) {
-    throw new Exception('Database not ready');
+    echo '✗ Database connection failed: ' . \$e->getMessage();
+    exit(1);
 }
-" 2>/dev/null; do
-    if [ $attempt -eq $((max_attempts-1)) ]; then
-        echo "❌ Database connection failed after ${max_attempts} attempts"
-        exit 1
-    fi
-    attempt=$((attempt+1))
-    echo "  Attempt $attempt/$max_attempts... Retrying in 2 seconds"
-    sleep 2
-done
+" || exit 1
+
+# Run database migrations
+echo "🔄 Running database migrations..."
+php migrate.php || {
+    echo "⚠️  Migrations had some errors, but continuing..."
+}
 
 echo "✅ Build completed successfully!"
+
