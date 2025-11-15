@@ -47,11 +47,23 @@ if (session_status() === PHP_SESSION_NONE) {
 // Prefer environment variables for credentials so secrets are not stored in VCS.
 // If environment variables are not provided, fall back to safe local defaults.
 define('DB_HOST', getenv('DB_HOST') ?: 'localhost');
-define('DB_PORT', getenv('DB_PORT') ?: '5432');  // PostgreSQL default port
+define('DB_PORT', getenv('DB_PORT') ?: '3306');  // Default to MySQL port
 define('DB_NAME', getenv('DB_NAME') ?: 'processing_chamber');
-define('DB_USER', getenv('DB_USER') ?: 'postgres');
+define('DB_USER', getenv('DB_USER') ?: 'root');
 define('DB_PASS', getenv('DB_PASS') ?: '');
-define('DB_TYPE', getenv('DB_TYPE') ?: 'pgsql');  // 'pgsql' for PostgreSQL, 'mysql' for MySQL
+
+// Auto-detect database type:
+// - If DB_TYPE env var is set, use it (Render)
+// - If DB_PORT is 5432, it's PostgreSQL (Render)
+// - Otherwise use MySQL (local XAMPP)
+$detectedPort = getenv('DB_PORT') ?: '3306';
+if (getenv('DB_TYPE')) {
+    define('DB_TYPE', getenv('DB_TYPE'));
+} elseif ($detectedPort == '5432') {
+    define('DB_TYPE', 'pgsql');
+} else {
+    define('DB_TYPE', 'mysql');
+}
 
 // -----------------------------
 // Site configuration
