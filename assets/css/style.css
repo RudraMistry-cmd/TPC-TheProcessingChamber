@@ -206,6 +206,91 @@ body {
     text-align: center;
 }
 
+/* Buttons - unified styles */
+.btn, button.btn, a.btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+    text-decoration: none;
+    color: white;
+    background: linear-gradient(90deg, var(--primary), var(--secondary));
+}
+.btn.btn-outline, button.btn-outline {
+    background: transparent;
+    color: var(--body-text);
+    border: 1px solid var(--border-color);
+}
+.btn.btn-danger { background: linear-gradient(90deg, #ef4444, #f97316); }
+.btn.btn-secondary { background: linear-gradient(90deg, var(--secondary), var(--primary)); }
+.btn.small { padding: 6px 8px; font-size: 0.9rem; border-radius: 6px; }
+
+.btn-outline { background: transparent; color: var(--body-text); border: 1px solid var(--border-color); }
+.btn.small i { margin-right: 6px; }
+
+/* Tables: consistent admin table appearance */
+.table { width: 100%; border-collapse: collapse; background: transparent; }
+.table th, .table td { padding: 12px; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
+.table thead th { background: var(--primary); color: #fff; text-align: left; }
+.table tbody tr:hover { background: rgba(0,0,0,0.02); }
+.table .actions { text-align: center; white-space: nowrap; }
+
+/* Price display helpers */
+.product-price { display: flex; align-items: baseline; gap: 8px; }
+.price-original { text-decoration: line-through; color: var(--gray); font-size: 0.95rem; }
+.price-discount { color: var(--danger); font-weight: 700; font-size: 1.05rem; }
+
+/* Larger price used on detail pages */
+.price-discount.large { font-size: 1.4rem; color: var(--accent); }
+
+/* Small spinner used for short-running actions */
+.spinner {
+    width: 20px;
+    height: 20px;
+    border: 3px solid rgba(0,0,0,0.08);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    display: inline-block;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Toast notifications */
+.toast-container {
+    position: fixed;
+    right: 16px;
+    bottom: 24px;
+    z-index: 1100;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.toast {
+    background: linear-gradient(90deg, #111827, rgba(0,0,0,0.85));
+    color: #fff;
+    padding: 12px 16px;
+    border-radius: 8px;
+    box-shadow: 0 6px 18px rgba(2,6,23,0.5);
+    min-width: 220px;
+    max-width: 380px;
+    font-weight: 600;
+}
+.toast.success { background: linear-gradient(90deg, var(--success), #16a34a); }
+.toast.error { background: linear-gradient(90deg, var(--danger), #ef4444); }
+
+/* Accessibility helpers */
+.visually-hidden { position: absolute !important; height: 1px; width: 1px; overflow: hidden; clip: rect(1px, 1px, 1px, 1px); white-space: nowrap; border: 0; padding: 0; margin: -1px; }
+.visually-hidden.focusable:active, .visually-hidden.focusable:focus { position: static !important; height: auto; width: auto; overflow: visible; clip: auto; margin: 0; }
+
+.toast .toast-message { display: block; }
+.toast .toast-close { background: transparent; border: none; color: inherit; }
+
+
+
 /* Main Content */
 .main-content {
     flex: 1;
@@ -268,11 +353,76 @@ body {
     box-shadow: 0 6px 18px rgba(2,6,23,0.18);
 }
 
+/* Subtle lift effect on hover for product cards */
+.products-grid .product-card:hover,
+.products-list .product-card:hover,
+.related-products .product-card:hover {
+    transform: translateY(-6px);
+    transition: transform 180ms ease, box-shadow 180ms ease;
+    box-shadow: 0 14px 30px rgba(2,6,23,0.18);
+}
+
 .products-grid .product-card .product-img,
 .products-list .product-card .product-img,
 .related-products .product-card .product-img {
     overflow: hidden;
 }
+
+/* Level-2: Typography, card equalization, responsive sidebar and header tweaks */
+
+/* Typographic scale */
+h1 { font-size: 2rem; line-height: 1.15; margin-bottom: 0.6rem; }
+h2 { font-size: 1.5rem; margin-bottom: 0.5rem; }
+h3 { font-size: 1.15rem; margin-bottom: 0.4rem; }
+p { margin-bottom: 0.8rem; }
+.container { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+
+/* Ensure product cards have consistent heights and content flows */
+.products-grid .product-card,
+.products-list .product-card,
+.products-container .product-card,
+.related-products .product-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+.products-grid .product-card .product-img { flex: 0 0 auto; }
+.products-grid .product-card .product-info,
+.products-list .product-card .product-info { flex: 1 1 auto; display: flex; flex-direction: column; }
+.products-grid .product-card .product-info .product-card-body { flex: 1 1 auto; }
+
+/* Modal / dialog styles (used by admin and public modals) */
+.modal-backdrop { position: fixed; inset: 0; background: rgba(2,6,23,0.55); z-index: 1190; opacity: 0; visibility: hidden; transition: opacity 180ms ease; }
+.modal-backdrop.active { opacity: 1; visibility: visible; }
+.modal { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 1200; pointer-events: none; }
+.modal.active { pointer-events: auto; }
+.modal .modal-dialog { background: var(--card-bg); color: var(--card-text); padding: 18px; border-radius: 10px; box-shadow: 0 18px 48px rgba(2,6,23,0.35); max-width: 820px; width: 96%; margin: 0 12px; }
+.modal .modal-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom: 12px; }
+.modal .modal-footer { display:flex; gap:8px; justify-content:flex-end; margin-top: 12px; }
+
+/* Sidebar overlay and active state for mobile */
+.sidebar-overlay { position: fixed; inset: 0; background: rgba(2,6,23,0.45); z-index: 1050; opacity: 0; visibility: hidden; transition: opacity 180ms ease; }
+.sidebar-overlay.active { opacity: 1; visibility: visible; }
+
+/* Keep desktop layout with left nav; on smaller screens collapse sidebar off-canvas */
+@media (max-width: 992px) {
+    .sidebar { transform: translateX(-100%); position: fixed; left: 0; top: 0; height: 100vh; z-index: 1100; }
+    .sidebar.active { transform: translateX(0); }
+    .main-content { margin-left: 0; padding: 12px; }
+    .header { flex-wrap: wrap; gap: 8px; }
+    .search-bar { width: 100%; order: 3; }
+    .user-actions { margin-left: auto; }
+}
+
+/* Header responsive tweaks for very small widths */
+@media (max-width: 520px) {
+    .header-left .action-label, .user-actions .action-label { display: none; }
+    .header { padding: 10px; }
+}
+
+/* Small accessibility / focus improvements */
+.btn:focus, .header-btn:focus, .nav-menu li a:focus { outline: 3px solid rgba(37,99,235,0.18); outline-offset: 3px; }
+
 
 /* Small tweak for the product card inner info area to keep spacing consistent */
 .products-grid .product-card .product-info,
