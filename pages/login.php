@@ -313,7 +313,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         var container = document.querySelector('.form-container');
         if (!container) return;
         var banner = document.createElement('div');
-        banner.style = 'margin:12px 0;padding:10px;border:1px solid #e1a; background:#fff7f7;color:#700;';
+        banner.className = !clientIdIsValid ? 'alert alert-warning' : 'alert alert-info';
         if (!clientIdIsValid) {
             banner.innerHTML = '<strong>Google Sign-In not configured.</strong> Set the Google OAuth client in admin or define <code>GOOGLE_CLIENT_ID</code>.' +
                 ' <a href="<?php echo SITE_URL; ?>/admin/oauth-clients.php">Open OAuth clients</a>';

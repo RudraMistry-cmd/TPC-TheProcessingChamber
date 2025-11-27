@@ -282,6 +282,11 @@ body {
 .toast.success { background: linear-gradient(90deg, var(--success), #16a34a); }
 .toast.error { background: linear-gradient(90deg, var(--danger), #ef4444); }
 
+/* Alert/banner utility (used for Google client id notices) */
+.alert { padding: 10px 14px; border-radius: 8px; margin: 10px 0; }
+.alert-info { background: #eef6ff; border: 1px solid #cfe6ff; color: #0b3d91; }
+.alert-warning { background: #fff6f8; border: 1px solid #ffd6e0; color: #8b1a2b; }
+
 /* Accessibility helpers */
 .visually-hidden { position: absolute !important; height: 1px; width: 1px; overflow: hidden; clip: rect(1px, 1px, 1px, 1px); white-space: nowrap; border: 0; padding: 0; margin: -1px; }
 .visually-hidden.focusable:active, .visually-hidden.focusable:focus { position: static !important; height: auto; width: auto; overflow: visible; clip: auto; margin: 0; }
