@@ -57,6 +57,22 @@ document.addEventListener('DOMContentLoaded', function() {
         sidebar.classList.toggle('active');
         overlay.classList.toggle('active');
         body.classList.toggle('sidebar-active');
+        // update aria-expanded for accessibility
+        try {
+            var navToggleBtn = document.querySelector('.nav-toggle');
+            if (navToggleBtn) {
+                var expanded = sidebar.classList.contains('active');
+                navToggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+                if (expanded) {
+                    // move focus into the sidebar for keyboard users
+                    var firstLink = sidebar.querySelector('a, button');
+                    if (firstLink) firstLink.focus();
+                } else {
+                    // return focus to the toggle
+                    if (navToggleBtn) navToggleBtn.focus();
+                }
+            }
+        } catch (e) { /* ignore */ }
     }
 
     // Persistent sidebar collapse control removed; keep mobile overlay toggle only.

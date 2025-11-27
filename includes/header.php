@@ -27,10 +27,12 @@ if (!isset($page_title)) {
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
+    <!-- Accessibility: skip link for keyboard users -->
+    <a class="visually-hidden focusable" href="#main-content">Skip to content</a>
     <!-- Mobile Nav Toggle (moved into header for layout stability) -->
 
     <!-- Left Navigation -->
-    <aside class="sidebar">
+    <aside id="sidebar" class="sidebar" role="navigation" aria-label="Main navigation">
         <div class="logo-container">
             <div class="logo">
                 <a href="<?php echo (defined('SITE_URL') ? SITE_URL : ''); ?>/index.php" style="text-decoration:none; color:inherit;">
@@ -156,8 +158,8 @@ if (!isset($page_title)) {
         <!-- Header -->
         <div class="header">
             <div class="header-left">
-                <button class="nav-toggle header-btn" aria-label="Open menu"><i class="fas fa-bars"></i></button>
-                <a href="<?php echo SITE_URL; ?>/index.php" class="header-btn home-btn" aria-label="Home"><i class="fas fa-home"></i> <span class="action-label">Home</span></a>
+                <button class="nav-toggle header-btn" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false"><i class="fas fa-bars"></i></button>
+                <a href="<?php echo SITE_URL; ?>/index.php" class="btn btn-outline header-btn home-btn" aria-label="Home"><i class="fas fa-home"></i> <span class="action-label">Home</span></a>
             </div>
             <div class="search-bar">
                 <form action="<?php echo SITE_URL; ?>/pages/products.php" method="GET">
@@ -167,13 +169,13 @@ if (!isset($page_title)) {
             <div class="user-actions">
                 <button id="headerThemeToggle" class="header-theme-toggle" aria-label="Toggle theme"><i class="fas fa-moon"></i></button>
                 <?php if (isLoggedIn()): ?>
-                    <a href="<?php echo SITE_URL; ?>/pages/profile.php"><i class="fas fa-user"></i> <span class="action-label"><?php echo $_SESSION['user_name']; ?></span></a>
-                    <a href="<?php echo SITE_URL; ?>/logout.php"><i class="fas fa-sign-out-alt"></i> <span class="action-label">Logout</span></a>
+                    <a href="<?php echo SITE_URL; ?>/pages/profile.php" class="btn btn-outline small"><i class="fas fa-user"></i> <span class="action-label"><?php echo $_SESSION['user_name']; ?></span></a>
+                    <a href="<?php echo SITE_URL; ?>/logout.php" class="btn btn-outline small"><i class="fas fa-sign-out-alt"></i> <span class="action-label">Logout</span></a>
                 <?php else: ?>
-                    <a href="<?php echo SITE_URL; ?>/pages/login.php"><i class="fas fa-user"></i> <span class="action-label">Login</span></a>
-                    <a href="<?php echo SITE_URL; ?>/pages/register.php"><i class="fas fa-user-plus"></i> <span class="action-label">Register</span></a>
+                    <a href="<?php echo SITE_URL; ?>/pages/login.php" class="btn btn-outline small"><i class="fas fa-user"></i> <span class="action-label">Login</span></a>
+                    <a href="<?php echo SITE_URL; ?>/pages/register.php" class="btn btn-outline small"><i class="fas fa-user-plus"></i> <span class="action-label">Register</span></a>
                 <?php endif; ?>
-                <a href="<?php echo SITE_URL; ?>/pages/cart.php" class="cart-icon">
+                <a href="<?php echo SITE_URL; ?>/pages/cart.php" class="btn small">
                     <i class="fas fa-shopping-cart"></i>
                     <span class="cart-count"><?php echo getCartCount(); ?></span>
                 </a>
